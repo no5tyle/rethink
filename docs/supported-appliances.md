@@ -57,6 +57,7 @@ the second one is the model it is sold as.
 | F3P2CYUBW\_\_                                    | WM3850HVA, Front-Load Washing Machine            | 👍 full local control        |
 | F3L7CYK5W_US_WIFI                                | (model name unknown), Front-Load Washing Machine | 👍 mostly working            |
 | F3P3CYK2\_                                       | WM4200HBA, Front-Load Washing Machine            | 👍 mostly working            |
+| F0L9DYP_EAP                                      | WXL-1014W, 14kg Front-Load Washing Machine (AU)  | 👍 full local control        |
 | F_V\_\_F\_\_\_W.B_1QEUK, F_VA_F\_\_\_W.B\_\_QEUK | FV1413H2B / FV1413H2BA, Washing Machine          | 👍 mostly working            |
 | F_V\_\_F\_\_\_W.B\_\_QEUK                        | CV9011EC4, Smart Washer/Dryer 11 kg              | 🫤 preliminary support       |
 | FAFXU25006                                       | WM5800HVA, Front-Load Washing Machine            | 👍 mostly working, read-only |

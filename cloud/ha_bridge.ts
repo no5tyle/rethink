@@ -47,6 +47,7 @@ import F3P2CYUBE__ from './devices/F3P2CYUBE__'
 import F3L7CYK5W_US_WIFI from './devices/F3L7CYK5W_US_WIFI'
 import F3P2CYVAT__ from './devices/F3P2CYVAT__'
 import F3P3CYK2_ from './devices/F3P3CYK2_'
+import F0L9DYP_EAP from './devices/F0L9DYP_EAP'
 import RV13B6BSD_D_US_WIFI from './devices/RV13B6BSD_D_US_WIFI'
 import RV13B6ES_D_US_WIFI from './devices/RV13B6ES_D_US_WIFI'
 import RV13D4ASJW_D_US from './devices/RV13D4ASJW_D_US'
@@ -129,6 +130,7 @@ const t2deviceTypes: Record<string, T2Factory> = {
     F3P2CYUBE__, // LG WM4000HWA front-load washer — same AABB family as F3L2CYU__, longer (44-byte) record
     F3L7CYK5W_US_WIFI, // LG front-load washer, same record layout as F3L2CYU__ but a different course table and two extra option bits
     F3P3CYK2_, // LG WM4200HBA front-load washer, 44-byte AABB records
+    F0L9DYP_EAP, // LG WXL-1014W 14kg front-load washer (AU), 36-byte AABB records with Start/Pause/Power-off
     RV13B6BSD_D_US_WIFI, // LG electric dryer
     RV13B6ES_D_US_WIFI, // LG electric dryer, same frame layout as RV13B6BSD but Wrinkle Care sits in a different bitfield
     RV13D4ASJW_D_US, // LG DLEX4000W electric dryer, RV13B6ES's record layout with its own course/option set and remote control
