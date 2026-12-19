@@ -171,6 +171,19 @@ export default class Device extends AABBDevice {
     private lastOpts1 = 0
     private lastOpts2 = 0
 
+    // Staged settings sent in the F026 Start command. Synced from the washer's
+    // live status unless the user has overridden any setting in HA.
+    private pendingCourse = 0
+    private pendingSoil = 0
+    private pendingSpin = 0
+    private pendingTemp = 0
+    private pendingRinse = 0
+    private pendingReserveHour = 0
+    private pendingReserveMin = 0
+    private pendingOpts1 = 0
+    private pendingOpts2 = 0
+    private pendingDirty = false
+
     constructor(HA: Connection, thinq: Thinq2Device, meta: Metadata) {
         super(HA, thinq, false)
         this.setConfig(
@@ -383,7 +396,7 @@ export default class Device extends AABBDevice {
                         unique_id: '$deviceid-start',
                         command_topic: '$this/start/set',
                         payload_press: 'PRESS',
-                        name: 'Start (as dialed)',
+                        name: 'Start',
                         icon: 'mdi:play',
                         availability: [
                             {
@@ -392,6 +405,88 @@ export default class Device extends AABBDevice {
                                 payload_not_available: 'OFF',
                             },
                         ],
+                    },
+                    set_course: {
+                        platform: 'select',
+                        unique_id: '$deviceid-set_course',
+                        state_topic: '$this/set_course',
+                        command_topic: '$this/set_course/set',
+                        name: 'Course (set)',
+                        icon: 'mdi:pin-outline',
+                        options: COURSE.options.filter((o) => o !== 'Not selected'),
+                    },
+                    set_soil: {
+                        platform: 'select',
+                        unique_id: '$deviceid-set_soil',
+                        state_topic: '$this/set_soil',
+                        command_topic: '$this/set_soil/set',
+                        name: 'Wash level (set)',
+                        icon: 'mdi:liquid-spot',
+                        options: SOIL.options,
+                    },
+                    set_spin: {
+                        platform: 'select',
+                        unique_id: '$deviceid-set_spin',
+                        state_topic: '$this/set_spin',
+                        command_topic: '$this/set_spin/set',
+                        name: 'Spin (set)',
+                        icon: 'mdi:autorenew',
+                        options: SPIN.options,
+                    },
+                    set_temp: {
+                        platform: 'select',
+                        unique_id: '$deviceid-set_temp',
+                        state_topic: '$this/set_temp',
+                        command_topic: '$this/set_temp/set',
+                        name: 'Temperature (set)',
+                        icon: 'mdi:thermometer',
+                        options: TEMP.options,
+                    },
+                    set_rinse: {
+                        platform: 'select',
+                        unique_id: '$deviceid-set_rinse',
+                        state_topic: '$this/set_rinse',
+                        command_topic: '$this/set_rinse/set',
+                        name: 'Rinse (set)',
+                        icon: 'mdi:water-sync',
+                        options: RINSE.options,
+                    },
+                    set_delay_end: {
+                        platform: 'number',
+                        unique_id: '$deviceid-set_delay_end',
+                        state_topic: '$this/set_delay_end',
+                        command_topic: '$this/set_delay_end/set',
+                        name: 'Delay end (set)',
+                        icon: 'mdi:clock-outline',
+                        unit_of_measurement: 'h',
+                        min: 0,
+                        max: 19,
+                        step: 1,
+                        mode: 'box',
+                    },
+                    set_steam: {
+                        platform: 'switch',
+                        unique_id: '$deviceid-set_steam',
+                        state_topic: '$this/set_steam',
+                        command_topic: '$this/set_steam/set',
+                        name: 'Steam (set)',
+                        icon: 'mdi:kettle-steam',
+                    },
+                    set_turbo_clean: {
+                        platform: 'switch',
+                        unique_id: '$deviceid-set_turbo_clean',
+                        state_topic: '$this/set_turbo_clean',
+                        command_topic: '$this/set_turbo_clean/set',
+                        name: 'TurboClean (set)',
+                        icon: 'mdi:rocket-launch',
+                    },
+                    set_crease_care: {
+                        platform: 'switch',
+                        unique_id: '$deviceid-set_crease_care',
+                        state_topic: '$this/set_crease_care',
+                        command_topic: '$this/set_crease_care/set',
+                        name: 'Crease Care (set)',
+                        icon: 'mdi:tumble-dryer',
                     },
                     pause: {
                         platform: 'button',
@@ -433,6 +528,79 @@ export default class Device extends AABBDevice {
     }
 
     setProperty(prop: string, mqttValue: string) {
+        if (prop === 'set_course') {
+            const code = COURSE.unmap(mqttValue)
+            if (code === undefined || code === 0) return
+            this.pendingCourse = code
+            this.pendingDirty = true
+            this.publishPending()
+            return
+        }
+        if (prop === 'set_soil') {
+            const code = SOIL.unmap(mqttValue)
+            if (code === undefined) return
+            this.pendingSoil = code
+            this.pendingDirty = true
+            this.publishPending()
+            return
+        }
+        if (prop === 'set_spin') {
+            const code = SPIN.unmap(mqttValue)
+            if (code === undefined) return
+            this.pendingSpin = code
+            this.pendingDirty = true
+            this.publishPending()
+            return
+        }
+        if (prop === 'set_temp') {
+            const code = TEMP.unmap(mqttValue)
+            if (code === undefined) return
+            this.pendingTemp = code
+            this.pendingDirty = true
+            this.publishPending()
+            return
+        }
+        if (prop === 'set_rinse') {
+            const code = RINSE.unmap(mqttValue)
+            if (code === undefined) return
+            this.pendingRinse = code
+            this.pendingDirty = true
+            this.publishPending()
+            return
+        }
+        if (prop === 'set_delay_end') {
+            const hours = Math.round(Number(mqttValue))
+            if (!Number.isFinite(hours) || hours < 0 || hours > 19) return
+            this.pendingReserveHour = hours
+            this.pendingReserveMin = 0
+            this.pendingDirty = true
+            this.publishPending()
+            return
+        }
+        if (prop === 'set_steam') {
+            if (mqttValue !== 'ON' && mqttValue !== 'OFF') return
+            this.pendingOpts1 = mqttValue === 'ON' ? this.pendingOpts1 | OPT1_STEAM : this.pendingOpts1 & ~OPT1_STEAM
+            this.pendingDirty = true
+            this.publishPending()
+            return
+        }
+        if (prop === 'set_crease_care') {
+            if (mqttValue !== 'ON' && mqttValue !== 'OFF') return
+            this.pendingOpts1 =
+                mqttValue === 'ON' ? this.pendingOpts1 | OPT1_CREASE_CARE : this.pendingOpts1 & ~OPT1_CREASE_CARE
+            this.pendingDirty = true
+            this.publishPending()
+            return
+        }
+        if (prop === 'set_turbo_clean') {
+            if (mqttValue !== 'ON' && mqttValue !== 'OFF') return
+            this.pendingOpts2 =
+                mqttValue === 'ON' ? this.pendingOpts2 | OPT2_TURBO_CLEAN : this.pendingOpts2 & ~OPT2_TURBO_CLEAN
+            this.pendingDirty = true
+            this.publishPending()
+            return
+        }
+
         if (mqttValue !== 'PRESS' && mqttValue !== '') return
 
         if (prop === 'power_off') {
@@ -442,22 +610,23 @@ export default class Device extends AABBDevice {
             // Captured verbatim from LG's cloud: AA09F02404010099BB
             this.send(Buffer.from('F024040100', 'hex'))
         } else if (prop === 'start') {
-            if (this.lastCourse === 0) return
+            const course = this.pendingCourse || this.lastCourse
+            if (course === 0) return
             // Captured verbatim from LG's cloud (Cotton/Medium/ExtraLow/30C/Rinse3/CreaseCare+RemoteStart):
             // AA1BF026 06 02 01 02 03 00 00 21 00 20 05 00000000000000000000 7ABB
             this.send(
                 Buffer.from([
                     0xf0,
                     0x26,
-                    this.lastCourse,
-                    this.lastSoil,
-                    this.lastSpin,
-                    this.lastTemp,
-                    this.lastRinse,
-                    this.lastReserveHour,
-                    this.lastReserveMin,
-                    this.lastOpts1 | OPT1_REMOTE_START,
-                    this.lastOpts2 & OPT2_TURBO_CLEAN,
+                    course,
+                    this.pendingSoil,
+                    this.pendingSpin,
+                    this.pendingTemp,
+                    this.pendingRinse,
+                    this.pendingReserveHour,
+                    this.pendingReserveMin,
+                    this.pendingOpts1 | OPT1_REMOTE_START,
+                    this.pendingOpts2 & OPT2_TURBO_CLEAN,
                     0x20,
                     0x05,
                     0,
@@ -472,7 +641,22 @@ export default class Device extends AABBDevice {
                     0,
                 ]),
             )
+            this.pendingDirty = false
         }
+    }
+
+    private publishPending() {
+        if (this.pendingCourse > 0) {
+            this.publishProperty('set_course', COURSE.map(this.pendingCourse))
+        }
+        this.publishProperty('set_soil', SOIL.map(this.pendingSoil))
+        this.publishProperty('set_spin', SPIN.map(this.pendingSpin))
+        this.publishProperty('set_temp', TEMP.map(this.pendingTemp))
+        this.publishProperty('set_rinse', RINSE.map(this.pendingRinse))
+        this.publishProperty('set_delay_end', this.pendingReserveHour)
+        this.publishProperty('set_steam', (this.pendingOpts1 & OPT1_STEAM) !== 0 ? 'ON' : 'OFF')
+        this.publishProperty('set_crease_care', (this.pendingOpts1 & OPT1_CREASE_CARE) !== 0 ? 'ON' : 'OFF')
+        this.publishProperty('set_turbo_clean', (this.pendingOpts2 & OPT2_TURBO_CLEAN) !== 0 ? 'ON' : 'OFF')
     }
 
     processAABB(buf: Buffer) {
@@ -487,6 +671,7 @@ export default class Device extends AABBDevice {
         const isOff = state === STATE_OFF
         const isEnd = state === STATE_END
 
+        const prevCourse = this.lastCourse
         this.lastCourse = rec[COURSE_OFFSET]
         this.lastSoil = rec[SOIL_OFFSET]
         this.lastSpin = rec[SPIN_OFFSET]
@@ -496,6 +681,21 @@ export default class Device extends AABBDevice {
         this.lastReserveMin = rec[RESERVE_MIN_OFFSET]
         this.lastOpts1 = rec[OPTS1_OFFSET]
         this.lastOpts2 = rec[OPTS2_OFFSET]
+
+        const dialChanged = this.lastCourse !== 0 && this.lastCourse !== prevCourse
+        if (this.lastCourse !== 0 && (!this.pendingDirty || dialChanged)) {
+            this.pendingCourse = this.lastCourse
+            this.pendingSoil = this.lastSoil
+            this.pendingSpin = this.lastSpin
+            this.pendingTemp = this.lastTemp
+            this.pendingRinse = this.lastRinse
+            this.pendingReserveHour = this.lastReserveHour
+            this.pendingReserveMin = this.lastReserveMin
+            this.pendingOpts1 = this.lastOpts1
+            this.pendingOpts2 = this.lastOpts2
+            this.pendingDirty = false
+            this.publishPending()
+        }
 
         this.publishProperty('power', isOff ? 'OFF' : 'ON')
         this.publishProperty('status', STATUS.map(state))

@@ -162,4 +162,49 @@ describe(MODEL_ID, () => {
             ['aa1bf0260602010203000021002005000000000000000000007abb', 'aa09f02404010099bb', 'aa09f0240101009cbb'],
         )
     })
+
+    test('stages custom wash settings and sends them in F026 Start command', () => {
+        const { ha, thinq, dev } = makeDevice()
+        thinq.emit('data', COTTON_REMOTE_START_ARMED)
+        const props = () => ha.devices[DEVICE_ID].properties
+
+        dev.setProperty('set_course', 'Speed Wash')
+        dev.setProperty('set_soil', 'Heavy')
+        dev.setProperty('set_spin', 'High')
+        dev.setProperty('set_temp', '40°C')
+        dev.setProperty('set_rinse', '2')
+        dev.setProperty('set_delay_end', '3')
+        dev.setProperty('set_steam', 'ON')
+        dev.setProperty('set_turbo_clean', 'ON')
+        dev.setProperty('set_crease_care', 'OFF')
+
+        assert.equal(props().set_course, 'Speed Wash')
+        assert.equal(props().set_soil, 'Heavy')
+        assert.equal(props().set_spin, 'High')
+        assert.equal(props().set_temp, '40°C')
+        assert.equal(props().set_rinse, '2')
+        assert.equal(props().set_delay_end, 3)
+        assert.equal(props().set_steam, 'ON')
+        assert.equal(props().set_turbo_clean, 'ON')
+        assert.equal(props().set_crease_care, 'OFF')
+
+        // Heartbeat with the same dial course must not overwrite staged edits.
+        thinq.emit('data', COTTON_REMOTE_START_ARMED)
+        assert.equal(props().set_course, 'Speed Wash')
+
+        dev.setProperty('start', 'PRESS')
+        const frame = thinq.outbox[0]
+        // AA 1B F0 26 <course=0x0a> <soil=3> <spin=4> <temp=3> <rinse=2> <resH=3> <resM=0> <opts1=0x30> <opts2=0x80> ...
+        assert.equal(frame[2], 0xf0)
+        assert.equal(frame[3], 0x26)
+        assert.equal(frame[4], 0x0a)
+        assert.equal(frame[5], 0x03)
+        assert.equal(frame[6], 0x04)
+        assert.equal(frame[7], 0x03)
+        assert.equal(frame[8], 0x02)
+        assert.equal(frame[9], 0x03)
+        assert.equal(frame[10], 0x00)
+        assert.equal(frame[11], 0x30)
+        assert.equal(frame[12], 0x80)
+    })
 })
