@@ -413,7 +413,7 @@ export default class Device extends AABBDevice {
                         command_topic: '$this/set_course/set',
                         name: 'Course (set)',
                         icon: 'mdi:pin-outline',
-                        options: COURSE.options.filter((o) => o !== 'Not selected'),
+                        options: COURSE.options.filter((o) => o !== 'Not selected' && o !== 'Tub Clean'),
                     },
                     set_soil: {
                         platform: 'select',
@@ -529,6 +529,7 @@ export default class Device extends AABBDevice {
 
     setProperty(prop: string, mqttValue: string) {
         if (prop === 'set_course') {
+            if (mqttValue === 'Tub Clean') return
             const code = COURSE.unmap(mqttValue)
             if (code === undefined || code === 0) return
             this.pendingCourse = code
